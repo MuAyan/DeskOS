@@ -1,25 +1,42 @@
 # DeskOS
 
-DeskOS is an ESP32-based smart desk controller and embedded systems 
-project.
+DeskOS is a modular ESP32-based embedded smart desk controller designed using professional firmware architecture principles.
 
-Current version: v0.8
+Rather than building isolated tutorials, every subsystem is designed to become part of one complete embedded product.
 
-## Features
+---
 
-- OLED user interface
+## Current Version
+
+**v0.9**
+
+---
+
+## Current Features
+
+### User Interface
+
+- SSD1306 OLED display
 - Scrollable menu system
-- Modular firmware architecture
-- LED brightness control using ESP32 LEDC PWM
-- Relay control
-- DHT11 temperature and humidity sensing
-- SG90 servo control
 - System status dashboard
-- Hardware manager structure
+- Modular screen rendering
+- Professional navigation layout
 
-## Architecture
+### Security
 
-DeskOS is organized into separate firmware modules:
+- RFID authentication using RC522
+- System lock screen
+- Authorized UID verification
+- Automatic lock after 3 minutes of inactivity
+
+### Hardware Modules
+
+- LED brightness control (ESP32 LEDC PWM)
+- Relay control
+- SG90 servo position control
+- DHT11 temperature & humidity monitoring
+
+### Firmware Architecture
 
 - InputManager
 - DisplayManager
@@ -27,44 +44,80 @@ DeskOS is organized into separate firmware modules:
 - RelayManager
 - SensorManager
 - ServoManager
+- RfidManager
 
-The main sketch coordinates system state, screen navigation, and module 
-updates.
+---
 
 ## Hardware
 
-- ESP32 development board
-- SSD1306 I2C OLED
-- Joystick module
+- ESP32 Development Board
+- SSD1306 OLED
+- RC522 RFID Reader
+- DHT11 Sensor
+- SG90 Servo
+- Relay Module
 - LED
-- Relay module
-- DHT11 temperature/humidity sensor
-- SG90 servo motor
+- Analog Joystick
+
+---
+
+## Project Goals
+
+Upcoming development includes:
+
+- RFID enrollment system
+- Persistent storage using ESP32 Preferences
+- Wi-Fi connectivity
+- Embedded web dashboard
+- Raspberry Pi backend
+- MQTT communication
+- Event logging
+- OTA firmware updates
+- Home automation integration
+
+---
 
 ## Version History
 
+### v0.9
+
+- Added RC522 RFID authentication
+- Added lock screen
+- Added authorized UID verification
+- Added automatic lock after inactivity
+
 ### v0.8
+
 - Added system status dashboard
-- Integrated LED, relay, servo, and DHT11 status reporting
-- Fixed ESP32 LEDC PWM conflict between LED dimming and servo control
+- Improved diagnostics interface
 
 ### v0.7
-- Added servo control module
+
+- Added ServoManager
+- SG90 position control
 
 ### v0.6
-- Added DHT11 sensor module
+
+- Added SensorManager
+- DHT11 monitoring
 
 ### v0.5
+
 - Refactored OLED rendering into DisplayManager
 
 ### v0.4
-- Added relay control
+
+- Added RelayManager
 
 ### v0.3
-- Added screen state machine and scrollable menus
+
+- Added menu state machine
+- Added scrolling menus
 
 ### v0.2
-- Added joystick-controlled OLED menu
+
+- Added OLED navigation system
 
 ### v0.1
-- Added OLED and LED brightness control
+
+- Initial DeskOS prototype

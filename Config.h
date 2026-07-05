@@ -31,3 +31,9 @@ const int ROW_HEIGHT = 11;
 
 // DHT
 const int DHT_TYPE = 11;
+
+// RFID RC522
+const int RFID_SS_PIN = 5;
+const int RFID_RST_PIN = 17;
+
+const String AUTHORIZED_UID = "89 51 AC 9F";

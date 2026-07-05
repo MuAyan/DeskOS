@@ -1,4 +1,5 @@
 #include <Wire.h>
+#include <SPI.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 
@@ -9,6 +10,7 @@
 #include "DisplayManager.h"
 #include "SensorManager.h"
 #include "ServoManager.h"
+#include "RfidManager.h"
 
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 
@@ -18,6 +20,12 @@ RelayManager relayManager;
 DisplayManager displayManager;
 SensorManager sensorManager;
 ServoManager servoManager;
+RfidManager rfidManager;
+
+enum SystemState {
+  SYSTEM_LOCKED,
+  SYSTEM_UNLOCKED
+};
 
 enum Screen {
   SCREEN_HOME,
@@ -33,7 +41,17 @@ enum Screen {
   SCREEN_SETTINGS
 };
 
+SystemState systemState = SYSTEM_LOCKED;
 Screen currentScreen = SCREEN_HOME;
+
+String lastScannedUID = "";
+bool accessDenied = false;
+
+unsigned long unlockTime = 0;
+unsigned long deniedTime = 0;
+unsigned long lastActivityTime = 0;
+
+const unsigned long AUTO_LOCK_TIME = 180000; // 3 minutes
 
 int selectedIndex = 0;
 int scrollOffset = 0;
@@ -105,18 +123,78 @@ void setup() {
 
   displayManager.begin(&display);
 
+  rfidManager.begin();
+
   display.clearDisplay();
   display.display();
+
+  Serial.println("DeskOS v0.9 booted");
+  Serial.println("System locked. Tap RFID card.");
 }
 
 void loop() {
   InputEvent input = inputManager.read();
 
-  sensorManager.update();
+  if (systemState == SYSTEM_UNLOCKED && input != INPUT_NONE) {
+    lastActivityTime = millis();
+  }
 
-  updateState(input);
+  sensorManager.update();
+  rfidManager.update();
+
+  updateSystemState(input);
   updateOutputs();
-  renderScreen();
+  renderSystem();
+}
+
+void updateSystemState(InputEvent input) {
+  if (systemState == SYSTEM_LOCKED) {
+    handleLockedState();
+    return;
+  }
+
+  if (systemState == SYSTEM_UNLOCKED) {
+    updateState(input);
+
+    if (millis() - lastActivityTime >= AUTO_LOCK_TIME) {
+      lockSystem();
+    }
+  }
+}
+
+void handleLockedState() {
+  if (rfidManager.hasNewCard()) {
+    lastScannedUID = rfidManager.getLastUID();
+
+    if (rfidManager.isAuthorized()) {
+      systemState = SYSTEM_UNLOCKED;
+      accessDenied = false;
+      unlockTime = millis();
+      lastActivityTime = millis();
+      currentScreen = SCREEN_HOME;
+
+      Serial.println("Access granted");
+    } else {
+      accessDenied = true;
+      deniedTime = millis();
+
+      Serial.print("Access denied UID: ");
+      Serial.println(lastScannedUID);
+    }
+  }
+
+  if (accessDenied && millis() - deniedTime > 2000) {
+    accessDenied = false;
+  }
+}
+
+void lockSystem() {
+  systemState = SYSTEM_LOCKED;
+  currentScreen = SCREEN_HOME;
+  lastScannedUID = "";
+  accessDenied = false;
+
+  Serial.println("System auto-locked.");
 }
 
 void updateState(InputEvent input) {
@@ -181,32 +259,32 @@ void handleHome(InputEvent input) {
   }
 
   else if (input == INPUT_PRESS) {
-  if (selectedIndex == 0) {
-    currentScreen = SCREEN_STATUS;
-  }
-  else if (selectedIndex == 1) {
-    currentScreen = SCREEN_LED_MENU;
-    ledMenuIndex = 0;
-    ledMenuScroll = 0;
-  }
-  else if (selectedIndex == 2) {
-    currentScreen = SCREEN_RELAY_MENU;
-    relayMenuIndex = 0;
-    relayMenuScroll = 0;
-  }
-  else if (selectedIndex == 3) {
-    currentScreen = SCREEN_SENSORS_MENU;
-    sensorsMenuIndex = 0;
-    sensorsMenuScroll = 0;
-  }
-  else if (selectedIndex == 4) {
-    currentScreen = SCREEN_SERVO_MENU;
-    servoMenuIndex = 0;
-    servoMenuScroll = 0;
-  }
-  else if (selectedIndex == 7) {
-    currentScreen = SCREEN_SETTINGS;
-  }
+    if (selectedIndex == 0) {
+      currentScreen = SCREEN_STATUS;
+    }
+    else if (selectedIndex == 1) {
+      currentScreen = SCREEN_LED_MENU;
+      ledMenuIndex = 0;
+      ledMenuScroll = 0;
+    }
+    else if (selectedIndex == 2) {
+      currentScreen = SCREEN_RELAY_MENU;
+      relayMenuIndex = 0;
+      relayMenuScroll = 0;
+    }
+    else if (selectedIndex == 3) {
+      currentScreen = SCREEN_SENSORS_MENU;
+      sensorsMenuIndex = 0;
+      sensorsMenuScroll = 0;
+    }
+    else if (selectedIndex == 4) {
+      currentScreen = SCREEN_SERVO_MENU;
+      servoMenuIndex = 0;
+      servoMenuScroll = 0;
+    }
+    else if (selectedIndex == 7) {
+      currentScreen = SCREEN_SETTINGS;
+    }
   }
 }
 
@@ -380,12 +458,28 @@ void updateOutputs() {
   servoManager.update();
 }
 
-void renderScreen() {
+void renderSystem() {
   displayManager.clear();
 
+  if (systemState == SYSTEM_LOCKED) {
+    displayManager.renderLocked(lastScannedUID, accessDenied);
+    displayManager.show();
+    return;
+  }
+
+  if (millis() - unlockTime < 1000) {
+    displayManager.renderUnlocked();
+    displayManager.show();
+    return;
+  }
+
+  renderScreen();
+}
+
+void renderScreen() {
   switch (currentScreen) {
     case SCREEN_HOME:
-      displayManager.renderMenu("DeskOS v0.8", homeItems, HOME_ITEM_COUNT, selectedIndex, scrollOffset);
+      displayManager.renderMenu("DeskOS v0.9", homeItems, HOME_ITEM_COUNT, selectedIndex, scrollOffset);
       break;
 
     case SCREEN_STATUS:

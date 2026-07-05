@@ -198,3 +198,31 @@ void DisplayManager::renderStatus(
     display->println("Sensor: Reading...");
   }
 }
+
+void DisplayManager::renderLocked(String uid, bool accessDenied) {
+  display->setTextSize(1);
+  display->setCursor(0, 0);
+  display->println("DeskOS Locked");
+
+  display->drawLine(0, 10, 127, 10, SSD1306_WHITE);
+
+  display->setCursor(0, 22);
+  display->println("Tap RFID card");
+
+  if (accessDenied) {
+    display->setCursor(0, 54);
+    display->println("Access Denied");
+  }
+}
+
+void DisplayManager::renderUnlocked() {
+  display->setTextSize(1);
+  display->setCursor(0, 0);
+  display->println("Access Granted");
+
+  display->drawLine(0, 10, 127, 10, SSD1306_WHITE);
+
+  display->setTextSize(2);
+  display->setCursor(0, 28);
+  display->println("Welcome");
+}

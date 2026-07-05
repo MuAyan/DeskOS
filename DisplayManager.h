@@ -23,6 +23,8 @@ public:
   void renderEnvironment(float temperature, float humidity, bool validReading);
   void renderServoPosition(int angle);
   void renderStatus(int ledPercent, bool relayOn, int servoAngle, float temperature, float humidity, bool sensorValid);
+  void renderLocked(String uid, bool accessDenied);
+  void renderUnlocked();
 
   void clear();
   void show();
